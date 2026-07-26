@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="pageTitle">Product — Souqora</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="brand"><span class="brand-mark"></span> Souqora</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
+    <div class="nav-links" id="navLinks">
+      <a href="index.html">Home</a>
+      <a href="products.html" class="active">Shop</a>
+      <a href="contact.html">Contact</a>
+    </div>
+    <div class="nav-actions">
+      <div class="theme-toggle-track" id="themeToggle" role="button" aria-label="Toggle dark/light mode"><div class="theme-toggle-dot"></div></div>
+      <a href="wishlist.html" class="icon-btn" aria-label="Wishlist">♡<span class="badge" data-wish-badge style="display:none">0</span></a>
+      <a href="cart.html" class="icon-btn" aria-label="Cart">🛒<span class="badge" data-cart-badge style="display:none">0</span></a>
+    </div>
+  </div>
+</nav>
+<div class="truck-strip"></div>
+
+<div class="container" style="padding-top:32px;">
+  <div class="breadcrumb" id="breadcrumb"><a href="index.html">Home</a> / <a href="products.html">Shop</a> / <span id="crumbName"></span></div>
+</div>
+
+<section class="section" style="padding-top:0;">
+  <div class="container">
+    <div id="productDetail"></div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="brand" style="margin-bottom:12px;"><span class="brand-mark"></span> Souqora</div>
+        <p style="color:var(--text-muted); font-size:0.9rem; max-width:32ch;">A marketplace built like a caravan route — every vendor is a stop along the way.</p>
+      </div>
+      <div><h4>Shop</h4><ul><li><a href="products.html">All products</a></li><li><a href="products.html">Categories</a></li><li><a href="wishlist.html">Wishlist</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="contact.html">Contact</a></li><li><a href="#">Become a vendor</a></li><li><a href="#">About</a></li></ul></div>
+      <div><h4>Support</h4><ul><li><a href="#">Shipping</a></li><li><a href="#">Returns</a></li><li><a href="#">FAQ</a></li></ul></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year"></span> Souqora. All rights reserved.</span>
+      <span>Built for the Aptura Tech Solutions internship</span>
+    </div>
+  </div>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script>
+const params = new URLSearchParams(window.location.search);
+const product = getProduct(params.get("id")) || PRODUCTS[0];
+const vendor = getVendor(product.vendorId);
+let qty = 1;
+
+document.title = product.name + " — Souqora";
+document.getElementById("crumbName").textContent = product.name;
+
+function render(){
+  const wished = getWishlist().includes(product.id);
+  document.getElementById("productDetail").innerHTML = `
+    <div class="pd-grid">
+      <div class="pd-gallery">${product.emoji}</div>
+      <div>
+        <a href="vendor.html?id=${vendor.id}" class="card-vendor" style="font-size:0.85rem;">${vendor.name} →</a>
+        <h1 style="font-size:1.8rem; margin-top:8px;">${product.name}</h1>
+        <div style="color:var(--text-muted); margin-top:6px;">★ ${product.rating} · ${product.reviews} reviews · ${product.stock} in stock</div>
+        <div class="pd-price">${formatPrice(product.price)} ${product.oldPrice ? `<span style="text-decoration:line-through;color:var(--text-muted);font-size:1rem;">${formatPrice(product.oldPrice)}</span>` : ""}</div>
+        <p style="color:var(--text-muted);">${product.desc}</p>
+
+        <div class="qty-row">
+          <span style="color:var(--text-muted); font-size:0.9rem;">Quantity</span>
+          <div class="qty-box">
+            <button onclick="changeQty(-1)">−</button>
+            <span id="qtyDisplay">${qty}</span>
+            <button onclick="changeQty(1)">+</button>
+          </div>
+        </div>
+
+        <div class="pd-actions">
+          <button class="btn btn-primary" onclick="addToCart('${product.id}', qty); qty=1; render();">Add to cart — ${formatPrice(product.price * qty)}</button>
+          <button class="btn btn-outline" id="wishBtn" onclick="handleWish()">${wished ? "♥ In wishlist" : "♡ Add to wishlist"}</button>
+        </div>
+
+        <div class="tab-row">
+          <div class="tab-btn active" data-tab="specs">Specifications</div>
+          <div class="tab-btn" data-tab="vendor">About the vendor</div>
+        </div>
+        <div class="tab-panel active" data-panel="specs">
+          <ul style="padding-left:18px; margin:0;">${product.specs.map(s => `<li style="margin-bottom:6px;">${s}</li>`).join("")}</ul>
+        </div>
+        <div class="tab-panel" data-panel="vendor">
+          <p>${vendor.bio}</p>
+          <p>★ ${vendor.rating} average rating · ${vendor.sales} orders completed · selling since ${vendor.joined}</p>
+        </div>
+      </div>
+    </div>
+  `;
+  bindTabs();
+}
+
+function changeQty(delta){
+  qty = Math.max(1, Math.min(product.stock, qty + delta));
+  render();
+}
+
+function handleWish(){
+  toggleWishlist(product.id);
+  render();
+}
+
+function bindTabs(){
+  document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelector(`.tab-panel[data-panel="${btn.dataset.tab}"]`).classList.add("active");
+  }));
+}
+
+render();
+</script>
+</body>
+</html>

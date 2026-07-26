@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop all stalls — Souqora</title>
+<meta name="description" content="Browse every product across all Souqora vendors, with filters by category and vendor.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="brand"><span class="brand-mark"></span> Souqora</a>
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">☰</button>
+    <div class="nav-links" id="navLinks">
+      <a href="index.html">Home</a>
+      <a href="products.html" class="active">Shop</a>
+      <a href="contact.html">Contact</a>
+    </div>
+    <div class="nav-actions">
+      <div class="theme-toggle-track" id="themeToggle" role="button" aria-label="Toggle dark/light mode"><div class="theme-toggle-dot"></div></div>
+      <a href="wishlist.html" class="icon-btn" aria-label="Wishlist">♡<span class="badge" data-wish-badge style="display:none">0</span></a>
+      <a href="cart.html" class="icon-btn" aria-label="Cart">🛒<span class="badge" data-cart-badge style="display:none">0</span></a>
+    </div>
+  </div>
+</nav>
+<div class="truck-strip"></div>
+
+<div class="container" style="padding-top:32px;">
+  <div class="breadcrumb"><a href="index.html">Home</a> / Shop</div>
+</div>
+
+<section class="section" style="padding-top:0;">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>All stalls, one aisle</h2>
+        <p id="resultCount"></p>
+      </div>
+      <div class="field" style="min-width:260px; margin-bottom:0;">
+        <input type="text" id="searchInput" placeholder="Search products…">
+      </div>
+    </div>
+
+    <div class="chip-row" id="categoryChips"></div>
+    <div class="chip-row" id="vendorChips" style="margin-top:-14px;"></div>
+
+    <div class="grid" id="productGrid"></div>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <div class="glyph">🔍</div>
+      <p>No products match that search. Try a different term or category.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="brand" style="margin-bottom:12px;"><span class="brand-mark"></span> Souqora</div>
+        <p style="color:var(--text-muted); font-size:0.9rem; max-width:32ch;">A marketplace built like a caravan route — every vendor is a stop along the way.</p>
+      </div>
+      <div><h4>Shop</h4><ul><li><a href="products.html">All products</a></li><li><a href="products.html">Categories</a></li><li><a href="wishlist.html">Wishlist</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="contact.html">Contact</a></li><li><a href="#">Become a vendor</a></li><li><a href="#">About</a></li></ul></div>
+      <div><h4>Support</h4><ul><li><a href="#">Shipping</a></li><li><a href="#">Returns</a></li><li><a href="#">FAQ</a></li></ul></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <span id="year"></span> Souqora. All rights reserved.</span>
+      <span>Built for the Aptura Tech Solutions internship</span>
+    </div>
+  </div>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script>
+let activeCategory = "All";
+let activeVendor = "All";
+
+function productCard(p){
+  const v = getVendor(p.vendorId);
+  const wished = getWishlist().includes(p.id);
+  return `
+  <a href="product.html?id=${p.id}" class="card">
+    <div class="card-img">${p.emoji}
+      <span class="card-wish ${wished?'active':''}" data-wish="${p.id}" onclick="event.preventDefault(); event.stopPropagation(); handleWishClick(this,'${p.id}')">♡</span>
+    </div>
+    <div class="card-body">
+      <div class="card-vendor">${v.name}</div>
+      <div class="card-title">${p.name}</div>
+      <div class="card-price-row">
+        <span class="card-price">${formatPrice(p.price)}</span>
+        <span class="mono" style="font-size:0.75rem;color:var(--text-muted);">★ ${p.rating}</span>
+      </div>
+    </div>
+  </a>`;
+}
+
+function handleWishClick(el, id){
+  const active = toggleWishlist(id);
+  el.classList.toggle("active", active);
+}
+
+function renderChips(){
+  const cats = ["All", ...new Set(PRODUCTS.map(p => p.category))];
+  const catEl = document.getElementById("categoryChips");
+  catEl.innerHTML = cats.map(c => `<div class="chip ${c===activeCategory?'active':''}" data-cat="${c}">${c}</div>`).join("");
+  catEl.querySelectorAll(".chip").forEach(chip => chip.addEventListener("click", () => {
+    activeCategory = chip.dataset.cat;
+    renderChips(); renderGrid();
+  }));
+
+  const vendorEl = document.getElementById("vendorChips");
+  vendorEl.innerHTML = `<div class="chip ${activeVendor==='All'?'active':''}" data-v="All">All vendors</div>` +
+    VENDORS.map(v => `<div class="chip ${v.id===activeVendor?'active':''}" data-v="${v.id}">${v.name}</div>`).join("");
+  vendorEl.querySelectorAll(".chip").forEach(chip => chip.addEventListener("click", () => {
+    activeVendor = chip.dataset.v;
+    renderChips(); renderGrid();
+  }));
+}
+
+function renderGrid(){
+  const term = document.getElementById("searchInput").value.trim().toLowerCase();
+  let list = PRODUCTS.filter(p => {
+    const matchCat = activeCategory === "All" || p.category === activeCategory;
+    const matchVendor = activeVendor === "All" || p.vendorId === activeVendor;
+    const matchTerm = term === "" || p.name.toLowerCase().includes(term);
+    return matchCat && matchVendor && matchTerm;
+  });
+  document.getElementById("productGrid").innerHTML = list.map(productCard).join("");
+  document.getElementById("emptyState").style.display = list.length ? "none" : "block";
+  document.getElementById("resultCount").textContent = `${list.length} product${list.length===1?'':'s'} found`;
+}
+
+document.getElementById("searchInput").addEventListener("input", renderGrid);
+renderChips();
+renderGrid();
+</script>
+</body>
+</html>
